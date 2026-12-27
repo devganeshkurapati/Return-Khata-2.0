@@ -1,0 +1,7 @@
+1. Create a new repository on GitHub (Public). Tick "Add a README file".
+2. Add file > Upload files: index.html and build.py. Commit.
+3. Add file > Create new file. Name: .github/workflows/update.yml
+   Paste the contents of update.yml. Commit.
+4. Settings > Pages > Source: GitHub Actions.
+5. Actions > Update NAV > Run workflow. Wait for the green tick.
+6. Open https://devganeshkurapati.github.io/NEW-REPOSITORY-NAME/

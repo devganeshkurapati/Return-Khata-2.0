@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Return Khata</title>
+<style>
+:root{color-scheme:dark;--bg:#080b10;--card:#0f141c;--ink:#d6deeb;--line:#222b39;--accent:#f5b942}
+body{margin:0;padding:18px;background:var(--bg);color:var(--ink);font:13px ui-monospace,Consolas,monospace}
+h1{margin:0;color:var(--accent)}button,input,select{font:inherit;padding:6px 11px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:inherit;cursor:pointer}
+button.on{background:var(--accent);color:#000}nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.box{overflow:auto;max-height:75vh;background:var(--card);border:1px solid var(--line)}
+table{border-collapse:separate;border-spacing:0;width:100%}th,td{padding:6px 9px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--card);cursor:pointer;z-index:1}
+td:first-child,th:first-child{position:sticky;left:0;text-align:left;white-space:normal;min-width:260px;background:var(--card)}th:first-child{z-index:2}
+small{display:block;opacity:.6}.u{color:#3ddc84}.s{color:#f5b942}.d{color:#ff5c5c}
+</style>
+<h1>Return Khata</h1><div id="info">Loading…</div><div id="mood"></div>
+<nav id="tabs"></nav>
+<nav><input id="q" placeholder="Search fund or category">
+<select id="plan"><option value="d">Direct plans</option><option value="r">Regular plans</option><option value="">All plans</option></select>
+<select id="opt"><option value="g">Growth</option><option value="i">IDCW (payouts not added back)</option><option value="">All options</option></select>
+<select id="tr"><option value="">All trends</option><option value="1">▲ Uptrend</option><option value="0">► Sideways</option><option value="-1">▼ Downtrend</option></select></nav>
+<div class="box"><table><thead id="h"></thead><tbody id="b"></tbody></table></div>
+<p><button id="more">Show more funds</button></p>
+<p>Source: AMFI. Up to 1 year: simple return. 3Y and 5Y: per year (CAGR). “--” means no reliable data. 1D compares with the previous NAV.</p>
+<script>
+let D,tab="All",col=0,dir=-1,limit=300;const $=id=>document.getElementById(id);
+const TABS=["All","Equity","Debt","Hybrid","Commodities","Other"];
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function group(f){const s=(f[0]+" "+f[3]).toLowerCase();
+if(/\bgold\b(?!man)|\bsilver\b/.test(s))return"Commodities";const c=f[3].toLowerCase();
+if(/hybrid/.test(c))return"Hybrid";if(/equity|elss/.test(c))return"Equity";
+if(/debt|income|liquid|gilt|money/.test(c))return"Debt";return"Other"}
+const names=["Beats Nifty 50 over 1M","Over 60% of category beats Nifty (1M)","Category rank better on 2W than 3M","Nifty above 50-day average"];
+const pts=f=>f[7]&&f[7][1].every(c=>c!=null)?f[7][1].filter(c=>c).length:null;
+function cell(f){const t=f[7]?f[7][0]:null,p=pts(f);if(t==null)return"<td>--</td>";
+const exit=t<0||(p!=null&&p<=1);
+const tip=f[7][1].map((c,i)=>(c==null?"? ":c?"✓ ":"✗ ")+names[i]).join("\n");
+return`<td title="${tip}" class="${t>0?"u":t<0?"d":"s"}"><b>${t>0?"▲":t<0?"▼":"►"} ${p==null?"–":p+"/4"}</b>${exit?'<small class="d">exit watch</small>':""}</td>`}
+function draw(){if(!D)return;const q=$("q").value.toLowerCase(),p=$("plan").value,o=$("opt").value;
+let r=D.funds.filter(f=>{const s=(f[0]+" "+f[1]+" "+f[2]).toLowerCase(),reg=/regular/.test(s)||(!f[1]&&!/direct|etf|bees/.test(s)),inc=/idcw|dividend/.test(s);
+return(tab=="All"||group(f)==tab)&&(!p||(p=="r")==reg)&&(!o||(o=="i")==inc)&&(!$("tr").value||f[7]&&String(f[7][0])===$("tr").value)&&(s+f[3].toLowerCase()).includes(q)});
+r.sort((a,b)=>{const v=f=>col<0?(pts(f)==null?null:pts(f)*10+f[7][0]):f[6][col],x=v(a),y=v(b);return x==null?1:y==null?-1:(x-y)*dir});
+$("h").innerHTML="<tr><th>Fund</th><th data-i=\"-1\">Score ↕</th>"+D.periods.map((n,i)=>`<th data-i="${i}">${n} ${i==col?(dir<0?"▼":"▲"):"↕"}</th>`).join("")+"</tr>";
+$("b").innerHTML=r.slice(0,limit).map(f=>`<tr><td>${esc(f[0])}<small>${esc([f[1],f[2],f[3]].filter(Boolean).join(", "))}. NAV ${f[5]} on ${f[4]}</small></td>`+cell(f)+
+f[6].map(v=>v==null?"<td>--</td>":`<td style="background:${v<0?"rgba(235,70,70,":"rgba(50,170,80,"}${Math.min(.15+Math.abs(v)/20,.6)})">${v>0?"+":""}${v.toFixed(2)}</td>`).join("")+"</tr>").join("");
+$("info").textContent=`${r.length} running funds. Latest NAV date ${D.asof}`;$("mood").textContent=D.niftyAbove==null?"":"Market mood: Nifty 50 is "+(D.niftyAbove?"above":"below")+" its 50-day average";$("more").hidden=r.length<=limit}
+$("tabs").innerHTML=TABS.map(t=>`<button class="${t=="All"?"on":""}">${t}</button>`).join("");
+$("tabs").onclick=e=>{if(e.target.tagName!="BUTTON")return;tab=e.target.textContent;[...$("tabs").children].forEach(b=>b.classList.toggle("on",b==e.target));limit=300;draw()};
+$("h").onclick=e=>{const i=e.target.dataset.i;if(i==null)return;dir=+i==col?-dir:-1;col=+i;draw()};
+["q","plan","opt","tr"].forEach(i=>$(i).oninput=()=>{limit=300;draw()});$("more").onclick=()=>{limit+=300;draw()};
+fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{D=j;draw()}).catch(()=>$("info").textContent="No data yet. Run the “Update NAV” action once, then reload.");
+</script></html>
