@@ -1,0 +1,22 @@
+name: Test data
+on: workflow_dispatch
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Try NSE and AMFI
+        run: |
+          try() {
+            code=$(curl -sL -m 60 -A "Mozilla/5.0" -o f -w "%{http_code}" "$1") || true
+            echo "$code | $(wc -c < f 2>/dev/null) bytes | $1"
+          }
+          echo "--- NSE (P/E file) ---"
+          for d in 24122026 23122026; do
+            try "https://nsearchives.nseindia.com/content/indices/ind_close_all_$d.csv"
+            head -3 f; echo
+          done
+          echo "--- NSE, one year ago ---"
+          try "https://nsearchives.nseindia.com/content/indices/ind_close_all_24122025.csv"
+          echo "--- AMFI (money flows) ---"
+          try "https://portal.amfiindia.com/spages/amnov2026repo.xls"
+          rm -f f
