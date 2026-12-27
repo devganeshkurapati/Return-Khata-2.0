@@ -34,12 +34,16 @@ function cell(f){const t=f[7]?f[7][0]:null,p=pts(f);if(t==null)return"<td>--</td
 const exit=t<0||(p!=null&&p<=1);
 const tip=f[7][1].map((c,i)=>(c==null?"? ":c?"✓ ":"✗ ")+names[i]).join("\n");
 return`<td title="${tip}" class="${t>0?"u":t<0?"d":"s"}"><b>${t>0?"▲":t<0?"▼":"►"} ${p==null?"–":p+"/4"}</b>${exit?'<small class="d">exit watch</small>':""}</td>`}
+function tags(f){const h=f[8];if(!h)return"<td>--</td>";
+const t=[[h[0],"Value: ",h[0]=="Expensive"?"d":h[0]=="Cheap"?"u":"s"],[h[1],"Earnings: ",h[1]=="Growing"?"u":h[1]=="Falling"?"d":"s"],[h[2],"Flows: ",h[2]=="Coming in"?"u":"d"]];
+const s=t.filter(x=>x[0]).map(x=>`<small class="${x[2]}" style="opacity:1">${x[1]}${x[0]}</small>`).join("");
+return`<td style="text-align:left" title="Index used: ${h[3]||"none"}. Flows month: ${h[4]||"n/a"} (whole category)">${s||"--"}</td>`}
 function draw(){if(!D)return;const q=$("q").value.toLowerCase(),p=$("plan").value,o=$("opt").value;
 let r=D.funds.filter(f=>{const s=(f[0]+" "+f[1]+" "+f[2]).toLowerCase(),reg=/regular/.test(s)||(!f[1]&&!/direct|etf|bees/.test(s)),inc=/idcw|dividend/.test(s);
 return(tab=="All"||group(f)==tab)&&(!p||(p=="r")==reg)&&(!o||(o=="i")==inc)&&(!$("tr").value||f[7]&&String(f[7][0])===$("tr").value)&&(s+f[3].toLowerCase()).includes(q)});
 r.sort((a,b)=>{const v=f=>col<0?(pts(f)==null?null:pts(f)*10+f[7][0]):f[6][col],x=v(a),y=v(b);return x==null?1:y==null?-1:(x-y)*dir});
-$("h").innerHTML="<tr><th>Fund</th><th data-i=\"-1\">Score ↕</th>"+D.periods.map((n,i)=>`<th data-i="${i}">${n} ${i==col?(dir<0?"▼":"▲"):"↕"}</th>`).join("")+"</tr>";
-$("b").innerHTML=r.slice(0,limit).map(f=>`<tr><td>${esc(f[0])}<small>${esc([f[1],f[2],f[3]].filter(Boolean).join(", "))}. NAV ${f[5]} on ${f[4]}</small></td>`+cell(f)+
+$("h").innerHTML="<tr><th>Fund</th><th data-i=\"-1\">Score ↕</th><th>Health</th>"+D.periods.map((n,i)=>`<th data-i="${i}">${n} ${i==col?(dir<0?"▼":"▲"):"↕"}</th>`).join("")+"</tr>";
+$("b").innerHTML=r.slice(0,limit).map(f=>`<tr><td>${esc(f[0])}<small>${esc([f[1],f[2],f[3]].filter(Boolean).join(", "))}. NAV ${f[5]} on ${f[4]}</small></td>`+cell(f)+tags(f)+
 f[6].map(v=>v==null?"<td>--</td>":`<td style="background:${v<0?"rgba(235,70,70,":"rgba(50,170,80,"}${Math.min(.15+Math.abs(v)/20,.6)})">${v>0?"+":""}${v.toFixed(2)}</td>`).join("")+"</tr>").join("");
 $("info").textContent=`${r.length} running funds. Latest NAV date ${D.asof}`;$("mood").textContent=D.niftyAbove==null?"":"Market mood: Nifty 50 is "+(D.niftyAbove?"above":"below")+" its 50-day average";$("more").hidden=r.length<=limit}
 $("tabs").innerHTML=TABS.map(t=>`<button class="${t=="All"?"on":""}">${t}</button>`).join("");

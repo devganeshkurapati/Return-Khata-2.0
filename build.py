@@ -117,7 +117,13 @@ def main():
             result[k].append(value)
         print(p, "done")
     mom, above = momentum(funds, result, latest)
-    data = [[f[0], f[1], f[2], f[3], f[4].isoformat(), f[5], result[k], mom[k]] for k, f in funds.items()]
+    try:
+        from health import health
+        tags = health(funds, latest)
+    except Exception as e:
+        print("health tags failed:", e)
+        tags = {}
+    data = [[f[0], f[1], f[2], f[3], f[4].isoformat(), f[5], result[k], mom[k], tags.get(k)] for k, f in funds.items()]
     with open("data.json", "w") as out:
         json.dump({"asof": latest.isoformat(), "periods": PERIODS, "niftyAbove": above, "funds": data}, out, separators=(",", ":"))
     print(len(data), "funds saved")
